@@ -1,0 +1,47 @@
+name: movingmyway
+description: "Moving My Way"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  file_picker: ^10.1.9
+  video_player: ^2.9.2
+  path_provider: ^2.1.5
+  shared_preferences: ^2.2.3
+  google_fonts: ^6.2.1
+  flex_color_scheme: ^8.1.1
+  flutter_colorpicker: ^1.1.0
+  isar_community: ^3.3.2
+  isar_community_flutter_libs: ^3.3.2
+  idb_shim: 2.9.2
+  web: 1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  build_runner: ^2.4.13
+  analyzer: ^10.0.1
+  isar_community_generator: ^3.3.2
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/videos/
+    - assets/backgrounds/my_practices_bg.webp
+    - assets/backgrounds/explore_bg.webp
+    - assets/backgrounds/my_profile_bg.webp
+    - assets/backgrounds/following_bg.webp
+    - assets/backgrounds/default_bg.png
+    - assets/backgrounds/90s_cali_bg.png
