@@ -1,3 +1,1 @@
-# MovingMyWay
-
-A new Flutter project.
+# Moving My Way
