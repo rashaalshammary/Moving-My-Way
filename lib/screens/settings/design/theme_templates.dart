@@ -22,7 +22,6 @@ class ThemeTemplates extends StatelessWidget {
   });
 
   static const List<AppThemeFamily> signatureThemes = [
-    AppThemeFamily.tropicalBloom,
     AppThemeFamily.kawaiiPink,
     AppThemeFamily.freshMint,
     AppThemeFamily.oceanBlue,
@@ -126,7 +125,9 @@ class ThemeFamilyCard extends StatelessWidget {
       padding: EdgeInsets.all(18 * s),
       onTap: () => theme.updateThemeFamily(family),
       color: selected
-          ? theme.themeColor.withValues(alpha: theme.glassEffectsEnabled ? 0.42 : 0.10)
+          ? theme.themeColor.withValues(
+              alpha: theme.glassEffectsEnabled ? 0.42 : 0.10,
+            )
           : settingsGlassCardColor(theme),
       borderColor: selected
           ? (theme.glassEffectsEnabled
@@ -152,7 +153,9 @@ class ThemeFamilyCard extends StatelessWidget {
                   padding: EdgeInsets.only(left: 12 * s, top: 2 * s),
                   child: Icon(
                     Icons.check_circle_rounded,
-                    color: theme.glassEffectsEnabled ? Colors.white : theme.themeColor,
+                    color: theme.glassEffectsEnabled
+                        ? Colors.white
+                        : theme.themeColor,
                     size: 28 * s,
                   ),
                 ),
@@ -169,7 +172,9 @@ class ThemeFamilyCard extends StatelessWidget {
             ThemeColorRows(
               scale: s,
               scheme: previewScheme,
-              label: previewMode == SettingsDesignMode.dark ? 'Dark mode' : 'Light mode',
+              label: previewMode == SettingsDesignMode.dark
+                  ? 'Dark mode'
+                  : 'Light mode',
             ),
         ],
       ),
