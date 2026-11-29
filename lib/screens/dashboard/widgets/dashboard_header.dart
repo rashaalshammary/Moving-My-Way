@@ -34,7 +34,7 @@ class _Header extends StatelessWidget {
               ],
               SizedBox(height: 10 * s),
               Text(
-                'Zeit für dich. Atme. Bewege. Fühle.',
+                'Zeit für dich. Atme, bewege, fühle.',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _sans(context, size: 24 * s, color: _photoMutedText(theme), weight: FontWeight.w700),
