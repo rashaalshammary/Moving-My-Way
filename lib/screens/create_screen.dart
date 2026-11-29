@@ -1,15 +1,11 @@
-
-
-
 import 'package:flutter/foundation.dart';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../services/web_video_storage.dart';
 
 import 'package:flutter/material.dart';
-
-
-
 
 import '../core/design/app_scale.dart';
 
@@ -19,29 +15,35 @@ import '../core/design/app_text.dart';
 
 import '../core/theme/theme_scope.dart';
 
-
-
 import '../models/enums.dart';
 
 import '../models/practice_playlist.dart';
 
 import '../models/videoclip.dart';
 
-
-
 String _videoMimeTypeForName(String? fileName) {
-  final extension = fileName?.split('.').last.toLowerCase();
-  switch (extension) {
-    case 'mov':
-      return 'video/quicktime';
-    case 'webm':
-      return 'video/webm';
-    case 'mp4':
-    default:
-      return 'video/mp4';
-  }
-}
 
+final extension = fileName?.split('.').last.toLowerCase();
+
+  switch (extension) {
+
+    case 'mov':
+
+      return 'video/quicktime';
+
+    case 'webm':
+
+      return 'video/webm';
+
+    case 'mp4':
+
+    default:
+
+      return 'video/mp4';
+
+  }
+
+}
 
 class CreateScreen extends StatefulWidget {
 
@@ -54,8 +56,6 @@ final ValueChanged<PracticePlaylist> onPracticeCreated;
 final VoidCallback? onCancel;
 
 final VoidCallback? onCreated;
-
-
 
 const CreateScreen({
 
@@ -73,15 +73,11 @@ required this.onPracticeCreated,
 
   });
 
-
-
 @override
 
   State<CreateScreen> createState() => _CreateScreenState();
 
 }
-
-
 
 class _CreateScreenState extends State<CreateScreen> {
 
@@ -89,15 +85,9 @@ final TextEditingController titleController = TextEditingController();
 
 final TextEditingController descriptionController = TextEditingController();
 
-
-
   bool isPracticeMode = true;
 
-  bool isPublic = true;
-
   bool filtersExpanded = false;
-
-
 
   String? selectedVideoPath;
 
@@ -105,21 +95,19 @@ final TextEditingController descriptionController = TextEditingController();
 
   Uint8List? selectedVideoBytes;
 
+  String? selectedThumbnailPath;
 
+  String? selectedThumbnailName;
 
 final Set<String> selectedBodyRegions = {};
 
 final Set<String> selectedClipIds = {};
-
-
 
   String? selectedRhythm;
 
   String? selectedVideoType;
 
   String? selectedEnvironment;
-
-
 
 static const List<String> bodyRegions = [
 
@@ -163,8 +151,6 @@ static const List<String> bodyRegions = [
 
   ];
 
-
-
 static const List<String> rhythms = [
 
     'holding',
@@ -177,8 +163,6 @@ static const List<String> rhythms = [
 
   ];
 
-
-
 static const List<String> videoTypes = [
 
     'explanatory',
@@ -186,8 +170,6 @@ static const List<String> videoTypes = [
     'followAlong',
 
   ];
-
-
 
 static const List<String> environments = [
 
@@ -198,8 +180,6 @@ static const List<String> environments = [
     'nature',
 
   ];
-
-
 
   int get selectedFilterCount {
 
@@ -213,8 +193,6 @@ static const List<String> environments = [
 
   }
 
-
-
 @override
 
 void dispose() {
@@ -226,8 +204,6 @@ void dispose() {
     super.dispose();
 
   }
-
-
 
 void _switchMode(bool value) {
 
@@ -242,49 +218,186 @@ void _switchMode(bool value) {
       selectedVideoPath = null;
 
       selectedVideoName = null;
+
       selectedVideoBytes = null;
+
+      selectedThumbnailPath = null;
+
+      selectedThumbnailName = null;
 
     });
 
   }
 
+  
+Future<String?> _chooseMediaSource({
+  required String title,
+  required String galleryLabel,
+  required String filesLabel,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) {
+      final theme = ThemeScope.of(context);
+      return SafeArea(
+        child: Container(
+          margin: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: theme.colors.surface,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                child: Text(
+                  title,
+                  style: AppText.font(
+                    theme.headingFontStyle,
+                    size: 20,
+                    weight: FontWeight.w700,
+                    color: theme.colors.text,
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: Icon(Icons.photo_library_outlined,
+                    color: theme.colors.primary),
+                title: Text(galleryLabel),
+                onTap: () => Navigator.pop(sheetContext, 'gallery'),
+              ),
+              ListTile(
+                leading: Icon(Icons.folder_open_outlined,
+                    color: theme.colors.primary),
+                title: Text(filesLabel),
+                onTap: () => Navigator.pop(sheetContext, 'files'),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 
+Future<void> _pickVideoFile() async {
+  final source = await _chooseMediaSource(
+    title: 'Video auswählen',
+    galleryLabel: 'Aus Galerie wählen',
+    filesLabel: 'Aus Dateien wählen',
+  );
+  if (source == null) return;
 
-  Future<void> _pickVideoFile() async {
+  try {
+    if (source == 'gallery') {
+      final XFile? picked = await ImagePicker().pickVideo(
+        source: ImageSource.gallery,
+      );
+      if (picked == null) return;
 
-final result = await FilePicker.platform.pickFiles(
+      final bytes = kIsWeb ? await picked.readAsBytes() : null;
+      if (!mounted) return;
+      setState(() {
+        selectedVideoPath = picked.path;
+        selectedVideoName = picked.name;
+        selectedVideoBytes = bytes;
+      });
+      return;
+    }
+
+    final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['mp4', 'mov', 'webm'],
       allowMultiple: false,
       withData: kIsWeb,
     );
-
     if (result == null || result.files.isEmpty) return;
 
     final pickedFile = result.files.single;
+    if (pickedFile.path == null && pickedFile.bytes == null) {
+      _showValidationMessage(
+        'Die Videodatei konnte nicht vom Gerät gelesen werden.',
+      );
+      return;
+    }
     if (kIsWeb && pickedFile.bytes == null) {
-      _showValidationMessage('Die Videodatei konnte im Browser nicht gelesen werden.');
+      _showValidationMessage(
+        'Die Videodatei konnte im Browser nicht gelesen werden.',
+      );
       return;
     }
 
+    if (!mounted) return;
     setState(() {
       selectedVideoPath = pickedFile.path ??
           'web-upload://${DateTime.now().millisecondsSinceEpoch}/${pickedFile.name}';
       selectedVideoBytes = pickedFile.bytes;
       selectedVideoName = pickedFile.name;
     });
-
+  } catch (error) {
+    _showValidationMessage('Das Video konnte nicht ausgewählt werden: $error');
   }
+}
 
+Future<void> _pickThumbnailFile() async {
+  final source = await _chooseMediaSource(
+    title: 'Thumbnail auswählen',
+    galleryLabel: 'Aus Galerie wählen',
+    filesLabel: 'Aus Dateien wählen',
+  );
+  if (source == null) return;
 
+  try {
+    if (source == 'gallery') {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 92,
+      );
+      if (picked == null) return;
+
+      if (!mounted) return;
+      setState(() {
+        selectedThumbnailPath = picked.path;
+        selectedThumbnailName = picked.name;
+      });
+      return;
+    }
+
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+      allowMultiple: false,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+
+    final pickedFile = result.files.single;
+    if (pickedFile.path == null && pickedFile.bytes == null) {
+      _showValidationMessage(
+        'Das Bild konnte nicht aus dem Gerätespeicher gelesen werden.',
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      selectedThumbnailPath = pickedFile.path ??
+          'web-upload://${DateTime.now().millisecondsSinceEpoch}/${pickedFile.name}';
+      selectedThumbnailName = pickedFile.name;
+    });
+  } catch (error) {
+    _showValidationMessage('Die Datei konnte nicht ausgewählt werden: $error');
+  }
+}
 
 Future<void> _submit() async {
 
 final title = titleController.text.trim();
 
 final description = descriptionController.text.trim();
-
-
 
     if (title.isEmpty) {
 
@@ -294,8 +407,6 @@ final description = descriptionController.text.trim();
 
     }
 
-
-
     if (selectedBodyRegions.isEmpty) {
 
       _showValidationMessage('Bitte wähle mindestens eine Körperregion aus.');
@@ -303,8 +414,6 @@ final description = descriptionController.text.trim();
       return;
 
     }
-
-
 
     if (selectedRhythm == null) {
 
@@ -314,8 +423,6 @@ final description = descriptionController.text.trim();
 
     }
 
-
-
     if (selectedVideoType == null) {
 
       _showValidationMessage('Bitte wähle eine Videoart aus.');
@@ -323,8 +430,6 @@ final description = descriptionController.text.trim();
       return;
 
     }
-
-
 
     if (isPracticeMode) {
 
@@ -340,15 +445,11 @@ final description = descriptionController.text.trim();
 
       }
 
-
-
 final selectedClips = widget.availableVideos
 
           .where((clip) => selectedClipIds.contains(clip.id))
 
           .toList();
-
-
 
 final newPractice = PracticePlaylist(
 
@@ -368,8 +469,6 @@ final newPractice = PracticePlaylist(
 
       );
 
-
-
       widget.onPracticeCreated(newPractice);
 
       widget.onCreated?.call();
@@ -377,8 +476,6 @@ final newPractice = PracticePlaylist(
       return;
 
     }
-
-
 
     if (selectedVideoPath == null || (kIsWeb && selectedVideoBytes == null)) {
 
@@ -388,29 +485,44 @@ final newPractice = PracticePlaylist(
 
     }
 
-
-
 final videoId = 'video-${DateTime.now().millisecondsSinceEpoch}';
-    var videoPath = selectedVideoPath!;
+
+var videoPath = selectedVideoPath!;
 
     if (kIsWeb) {
+
       try {
+
         await WebVideoStorage.saveVideoBytes(
+
           videoId,
+
           selectedVideoBytes!,
+
           mimeType: _videoMimeTypeForName(selectedVideoName),
+
         );
+
         videoPath = WebVideoStorage.pathForVideo(videoId);
+
       } catch (error) {
+
         _showValidationMessage(
+
           'Das Video konnte nicht dauerhaft im Browser gespeichert werden: $error',
+
         );
+
         return;
+
       }
+
     }
 
-    final newVideo = VideoClip(
+final newVideo = VideoClip(
+
       id: videoId,
+
       title: title,
 
       description:
@@ -422,10 +534,12 @@ final videoId = 'video-${DateTime.now().millisecondsSinceEpoch}';
       creatorName: 'You',
 
       videoAssetPath: videoPath,
+
       videoBytes: kIsWeb ? null : selectedVideoBytes,
+
       originalFileName: selectedVideoName,
 
-      thumbnailAssetPath: null,
+      thumbnailAssetPath: selectedThumbnailPath,
 
       duration: const Duration(seconds: 45),
 
@@ -441,21 +555,17 @@ final videoId = 'video-${DateTime.now().millisecondsSinceEpoch}';
 
           : _environmentFromString(selectedEnvironment!),
 
-      visibility: isPublic ? VisibilityStatus.public : VisibilityStatus.private,
+      visibility: VisibilityStatus.private,
 
       isDownloaded: true,
 
     );
-
-
 
     widget.onVideoCreated(newVideo);
 
     widget.onCreated?.call();
 
   }
-
-
 
 void _showValidationMessage(String message) {
 
@@ -467,15 +577,11 @@ void _showValidationMessage(String message) {
 
   }
 
-
-
   BodyRegion _bodyRegionFromString(String value) {
 
     return BodyRegion.values.firstWhere((region) => region.name == value);
 
   }
-
-
 
   Rythm _rhythmFromString(String value) {
 
@@ -483,15 +589,11 @@ void _showValidationMessage(String message) {
 
   }
 
-
-
   VideoType _videoTypeFromString(String value) {
 
     return VideoType.values.firstWhere((type) => type.name == value);
 
   }
-
-
 
   VideoEnvironment _environmentFromString(String value) {
 
@@ -505,8 +607,6 @@ void _showValidationMessage(String message) {
 
   }
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -514,8 +614,6 @@ void _showValidationMessage(String message) {
 final s = AppScale.of(context);
 
 final theme = ThemeScope.of(context);
-
-
 
     return Theme(
 
@@ -649,77 +747,29 @@ final theme = ThemeScope.of(context);
 
                         SizedBox(height: 30 * s),
 
-                        _SectionTitle(text: 'Sichtbarkeit *', scale: s),
+                      _UploadBox(
 
-                        SizedBox(height: 16 * s),
+                        scale: s,
 
-                        Row(
+                        title: 'Thumbnail (optional)',
 
-                          children: [
+                        icon: Icons.upload_outlined,
 
-                            Expanded(
+                        mainText: selectedThumbnailName ??
 
-                              child: _VisibilityButton(
+                            'Tippen, um ein Bild auszuwählen',
 
-                                scale: s,
+                        subText: selectedThumbnailName == null
 
-                                label: 'Öffentlich',
+                            ? 'PNG, JPG oder WebP'
 
-                                icon: Icons.public,
+                            : 'Ausgewählt',
 
-                                selected: isPublic,
+                        selected: selectedThumbnailPath != null,
 
-                                onTap: () => setState(() => isPublic = true),
+                        onTap: _pickThumbnailFile,
 
-                              ),
-
-                            ),
-
-                            SizedBox(width: 16 * s),
-
-                            Expanded(
-
-                              child: _VisibilityButton(
-
-                                scale: s,
-
-                                label: 'Privat',
-
-                                icon: Icons.lock_outline,
-
-                                selected: !isPublic,
-
-                                onTap: () => setState(() => isPublic = false),
-
-                              ),
-
-                            ),
-
-                          ],
-
-                        ),
-
-                        SizedBox(height: 30 * s),
-
-                        _UploadBox(
-
-                          scale: s,
-
-                          title: 'Thumbnail (optional)',
-
-                          icon: Icons.upload_outlined,
-
-                          mainText:
-
-                              'Klicken zum Hochladen oder Datei hierher\nziehen',
-
-                          subText: 'PNG, JPG oder WebP',
-
-                          selected: false,
-
-                          onTap: () {},
-
-                        ),
+                      ),
 
                       ],
 
@@ -905,15 +955,11 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _Header extends StatelessWidget {
 
 final double scale;
 
 final VoidCallback? onBack;
-
-
 
 const _Header({
 
@@ -923,8 +969,6 @@ required this.onBack,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -932,8 +976,6 @@ required this.onBack,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Row(
 
@@ -1025,8 +1067,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _ModeSwitch extends StatelessWidget {
 
 final double scale;
@@ -1034,8 +1074,6 @@ final double scale;
 final bool isPracticeMode;
 
 final ValueChanged<bool> onChanged;
-
-
 
 const _ModeSwitch({
 
@@ -1047,8 +1085,6 @@ required this.onChanged,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -1056,8 +1092,6 @@ required this.onChanged,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Container(
 
@@ -1125,8 +1159,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _ModeButton extends StatelessWidget {
 
 final double scale;
@@ -1138,8 +1170,6 @@ final IconData icon;
 final bool selected;
 
 final VoidCallback onTap;
-
-
 
 const _ModeButton({
 
@@ -1155,8 +1185,6 @@ required this.onTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -1164,8 +1192,6 @@ required this.onTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return GestureDetector(
 
@@ -1241,15 +1267,11 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _WhiteCard extends StatelessWidget {
 
 final double scale;
 
 final Widget child;
-
-
 
 const _WhiteCard({
 
@@ -1259,8 +1281,6 @@ required this.child,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -1268,8 +1288,6 @@ required this.child,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Container(
 
@@ -1301,15 +1319,11 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _CardTitle extends StatelessWidget {
 
 final String text;
 
 final double scale;
-
-
 
 const _CardTitle({
 
@@ -1319,8 +1333,6 @@ required this.scale,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -1328,8 +1340,6 @@ required this.scale,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Text(
 
@@ -1353,15 +1363,11 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _SectionTitle extends StatelessWidget {
 
 final String text;
 
 final double scale;
-
-
 
 const _SectionTitle({
 
@@ -1371,8 +1377,6 @@ required this.scale,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -1380,8 +1384,6 @@ required this.scale,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Text(
 
@@ -1405,8 +1407,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _InputBox extends StatefulWidget {
 
 final double scale;
@@ -1422,8 +1422,6 @@ final double height;
 final bool alignTop;
 
 final int maxLines;
-
-
 
 const _InputBox({
 
@@ -1443,21 +1441,15 @@ required this.hint,
 
   });
 
-
-
 @override
 
   State<_InputBox> createState() => _InputBoxState();
 
 }
 
-
-
 class _InputBoxState extends State<_InputBox> {
 
 late final FocusNode focusNode;
-
-
 
 @override
 
@@ -1468,8 +1460,6 @@ void initState() {
     focusNode = FocusNode()..addListener(_handleFocusChange);
 
   }
-
-
 
 @override
 
@@ -1485,15 +1475,11 @@ void dispose() {
 
   }
 
-
-
 void _handleFocusChange() {
 
     if (mounted) setState(() {});
 
   }
-
-
 
 @override
 
@@ -1508,8 +1494,6 @@ final borderColor =
         focusNode.hasFocus ? theme.colors.primary : theme.colors.border;
 
 final borderWidth = focusNode.hasFocus ? 2.0 : 1.5;
-
-
 
     return Column(
 
@@ -1603,122 +1587,6 @@ final borderWidth = focusNode.hasFocus ? 2.0 : 1.5;
 
 }
 
-
-
-class _VisibilityButton extends StatelessWidget {
-
-final double scale;
-
-final String label;
-
-final IconData icon;
-
-final bool selected;
-
-final VoidCallback onTap;
-
-
-
-const _VisibilityButton({
-
-required this.scale,
-
-required this.label,
-
-required this.icon,
-
-required this.selected,
-
-required this.onTap,
-
-  });
-
-
-
-@override
-
-  Widget build(BuildContext context) {
-
-final s = scale;
-
-final theme = ThemeScope.of(context);
-
-
-
-    return GestureDetector(
-
-      behavior: HitTestBehavior.opaque,
-
-      onTap: onTap,
-
-      child: Container(
-
-        height: 62 * s,
-
-        decoration: BoxDecoration(
-
-          borderRadius: BorderRadius.circular(32 * s),
-
-          border: Border.all(
-
-            color: selected ? theme.colors.primary : theme.colors.border,
-
-            width: selected ? 2.2 : 1.5,
-
-          ),
-
-        ),
-
-        child: Row(
-
-          mainAxisAlignment: MainAxisAlignment.center,
-
-          children: [
-
-            Icon(icon, color: theme.colors.primary, size: 22 * s),
-
-            SizedBox(width: 8 * s),
-
-            Flexible(
-
-              child: Text(
-
-                label,
-
-                maxLines: 1,
-
-                overflow: TextOverflow.ellipsis,
-
-                style: AppText.font(
-
-                  theme.bodyFontStyle,
-
-                  size: 20 * s,
-
-                  weight: FontWeight.w600,
-
-                  color: theme.colors.primary,
-
-                ),
-
-              ),
-
-            ),
-
-          ],
-
-        ),
-
-      ),
-
-    );
-
-  }
-
-}
-
-
-
 class _PropertiesSection extends StatelessWidget {
 
 final double scale;
@@ -1744,8 +1612,6 @@ final ValueChanged<String> onRhythmTap;
 final ValueChanged<String> onVideoTypeTap;
 
 final ValueChanged<String> onEnvironmentTap;
-
-
 
 const _PropertiesSection({
 
@@ -1775,15 +1641,11 @@ required this.onEnvironmentTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
 
 final s = scale;
-
-
 
     return _WhiteCard(
 
@@ -1847,8 +1709,6 @@ final s = scale;
 
 }
 
-
-
 class _ExpandableFilterBox extends StatelessWidget {
 
 final double scale;
@@ -1874,8 +1734,6 @@ final ValueChanged<String> onRhythmTap;
 final ValueChanged<String> onVideoTypeTap;
 
 final ValueChanged<String> onEnvironmentTap;
-
-
 
 const _ExpandableFilterBox({
 
@@ -1905,8 +1763,6 @@ required this.onEnvironmentTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -1914,8 +1770,6 @@ required this.onEnvironmentTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return AnimatedContainer(
 
@@ -2123,15 +1977,11 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _FilterGroupTitle extends StatelessWidget {
 
 final double scale;
 
 final String text;
-
-
 
 const _FilterGroupTitle({
 
@@ -2141,8 +1991,6 @@ required this.text,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -2150,8 +1998,6 @@ required this.text,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Text(
 
@@ -2175,8 +2021,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _ChipWrap extends StatelessWidget {
 
 final double scale;
@@ -2186,8 +2030,6 @@ final List<String> items;
 final Set<String> selectedItems;
 
 final ValueChanged<String> onTap;
-
-
 
 const _ChipWrap({
 
@@ -2200,8 +2042,6 @@ required this.selectedItems,
 required this.onTap,
 
   });
-
-
 
 @override
 
@@ -2235,8 +2075,6 @@ required this.onTap,
 
 }
 
-
-
 class _SingleSelectWrap extends StatelessWidget {
 
 final double scale;
@@ -2246,8 +2084,6 @@ final List<String> items;
 final String? selectedItem;
 
 final ValueChanged<String> onTap;
-
-
 
 const _SingleSelectWrap({
 
@@ -2260,8 +2096,6 @@ required this.selectedItem,
 required this.onTap,
 
   });
-
-
 
 @override
 
@@ -2295,8 +2129,6 @@ required this.onTap,
 
 }
 
-
-
 class _FilterChipButton extends StatelessWidget {
 
 final double scale;
@@ -2306,8 +2138,6 @@ final String label;
 final bool selected;
 
 final VoidCallback onTap;
-
-
 
 const _FilterChipButton({
 
@@ -2321,8 +2151,6 @@ required this.onTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -2330,8 +2158,6 @@ required this.onTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return GestureDetector(
 
@@ -2387,8 +2213,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _VideoSelectionSection extends StatelessWidget {
 
 final double scale;
@@ -2398,8 +2222,6 @@ final List<VideoClip> clips;
 final Set<String> selectedClipIds;
 
 final ValueChanged<String> onClipTap;
-
-
 
 const _VideoSelectionSection({
 
@@ -2413,8 +2235,6 @@ required this.onClipTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -2422,8 +2242,6 @@ required this.onClipTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return _WhiteCard(
 
@@ -2533,8 +2351,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _SelectablePracticeVideoCard extends StatelessWidget {
 
 final double scale;
@@ -2544,8 +2360,6 @@ final VideoClip clip;
 final bool selected;
 
 final VoidCallback onTap;
-
-
 
 const _SelectablePracticeVideoCard({
 
@@ -2559,8 +2373,6 @@ required this.onTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -2568,8 +2380,6 @@ required this.onTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return GestureDetector(
 
@@ -2709,8 +2519,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _UploadBox extends StatelessWidget {
 
 final double scale;
@@ -2726,8 +2534,6 @@ final String subText;
 final bool selected;
 
 final VoidCallback onTap;
-
-
 
 const _UploadBox({
 
@@ -2747,8 +2553,6 @@ required this.onTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -2756,8 +2560,6 @@ required this.onTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return GestureDetector(
 
@@ -2877,8 +2679,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _BottomActionBar extends StatelessWidget {
 
 final double scale;
@@ -2888,8 +2688,6 @@ final String label;
 final VoidCallback? onCancel;
 
 final VoidCallback onSubmit;
-
-
 
 const _BottomActionBar({
 
@@ -2903,8 +2701,6 @@ required this.onSubmit,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -2912,8 +2708,6 @@ required this.onSubmit,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return Positioned(
 
@@ -3007,8 +2801,6 @@ final theme = ThemeScope.of(context);
 
 }
 
-
-
 class _ActionButton extends StatelessWidget {
 
 final String label;
@@ -3018,8 +2810,6 @@ final bool filled;
 final double scale;
 
 final VoidCallback onTap;
-
-
 
 const _ActionButton({
 
@@ -3033,8 +2823,6 @@ required this.onTap,
 
   });
 
-
-
 @override
 
   Widget build(BuildContext context) {
@@ -3042,8 +2830,6 @@ required this.onTap,
 final s = scale;
 
 final theme = ThemeScope.of(context);
-
-
 
     return GestureDetector(
 
@@ -3098,5 +2884,3 @@ final theme = ThemeScope.of(context);
   }
 
 }
-
-
